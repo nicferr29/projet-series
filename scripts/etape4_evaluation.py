@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from etape1_preparation import DOSSIER_FIGURES, preparer_donnees
-from etape2_reference import (ajouter_lags, evaluer,
+from etape2_reference import (ajouter_lags, enregistrer_erreurs, evaluer,
                               prevision_meme_jour_semaine_precedente,
                               prevision_random_forest)
 from etape3_modeles import modele_rnn, prevision_chronos, prevision_reseau
@@ -96,11 +96,19 @@ def main():
 
     colonnes = [naif, "random forest", "RNN", "Chronos-3"]
     print("\n--- ERREURS SUR LA PERIODE DE TEST (mêmes jours pour tous) ---")
-    print(evaluer(donnees, colonnes, PERIODE_TEST).to_string(index=False))
+    erreurs = evaluer(donnees, colonnes, PERIODE_TEST)
+    print(erreurs.to_string(index=False))
 
     print("\n--- BIAIS SUR LE TEST (prévision - réel, en vélos par jour) ---")
     print("Négatif = le modèle prévoit trop peu en moyenne.\n")
-    print(biais(donnees, colonnes).to_string(index=False))
+    tableau_biais = biais(donnees, colonnes)
+    print(tableau_biais.to_string(index=False))
+
+    # Un seul fichier pour le test : MAE, RMSE, MAE en % et biais.
+    biais_long = tableau_biais.melt(id_vars="compteur", value_vars=colonnes,
+                                    var_name="prévision", value_name="biais")
+    enregistrer_erreurs(erreurs.merge(biais_long, on=["compteur", "prévision"]),
+                        "erreurs_test.csv")
 
     DOSSIER_FIGURES.mkdir(exist_ok=True)
     tracer_test(donnees, DOSSIER_FIGURES / "etape4_test.png")

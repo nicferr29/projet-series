@@ -30,8 +30,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from etape1_preparation import (DOSSIER_FIGURES, FICHIER_HORAIRE,
-                                FICHIER_JOURNALIER, preparer_donnees)
+from preparation import (DOSSIER_FIGURES, FICHIER_HORAIRE, FICHIER_JOURNALIER,
+                         preparer_donnees)
 
 DOSSIER = DOSSIER_FIGURES   # les graphiques de l'étape 5 vont dans figures/
 NOMS_JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]

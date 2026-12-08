@@ -19,7 +19,8 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 
-from etape1_preparation import VARIABLES_CALENDRIER, VARIABLES_METEO, preparer_donnees
+from etape1_preparation import (DOSSIER_RESULTATS, VARIABLES_CALENDRIER,
+                                VARIABLES_METEO, preparer_donnees)
 
 PERIODE_EVALUATION = "validation"
 GRAINE = 42
@@ -104,6 +105,21 @@ def evaluer(donnees, colonnes, periode_evaluee=PERIODE_EVALUATION):
                 "MAE en %": 100 * mae(g["passages"], g[colonne]) / g["passages"].mean(),
             })
     return pd.DataFrame(lignes).round(0)
+
+
+# Noms affichés dans les fichiers de résultats, les graphiques et le rapport.
+NOMS_COURTS = {"naïf : même jour semaine précédente": "Naïf", "random forest": "Random forest"}
+
+
+def enregistrer_erreurs(tableau, nom_fichier):
+    """Enregistre un tableau d'erreurs dans resultats/. Les graphiques de
+    présentation et le rapport relisent ce fichier : plus aucun chiffre
+    n'est recopié à la main."""
+    DOSSIER_RESULTATS.mkdir(exist_ok=True)
+    tableau = tableau.rename(columns={"prévision": "modèle"})
+    tableau["modèle"] = tableau["modèle"].replace(NOMS_COURTS)
+    tableau.to_csv(DOSSIER_RESULTATS / nom_fichier, sep=";", index=False, encoding="utf-8-sig")
+    print(f"Erreurs enregistrées dans resultats/{nom_fichier}")
 
 
 def main():

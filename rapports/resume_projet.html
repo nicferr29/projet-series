@@ -132,11 +132,13 @@ footer{font-size:13px;color:var(--soft)}
 
 <script>
 {
+/* DONNEES : écrites par scripts/maj_rapport.py à partir de resultats/. Ne pas modifier à la main. */
 const R=[
- {g:"Place de Bretagne",c:"var(--pb)",m:[["Naïf (semaine précédente)",22,588],["Random forest",14,394],["RNN",12,335,1],["Chronos-3",12,331]]},
- {g:"Rue d'Isly",c:"var(--ri)",m:[["Naïf (semaine précédente)",15,155],["Random forest",8,79],["RNN",8,85,1],["Chronos-3",9,90]]}
+ {g:"Place de Bretagne",c:"var(--pb)",m:[["Naïf (semaine précédente)", 22, 588], ["Random forest", 14, 395], ["RNN", 12, 334, 1], ["Chronos-3", 12, 331]]},
+ {g:"Rue d'Isly",c:"var(--ri)",m:[["Naïf (semaine précédente)", 15, 155], ["Random forest", 8, 79], ["RNN", 8, 85, 1], ["Chronos-3", 9, 90]]}
 ];
-const max=22;
+/* FIN DONNEES */
+const max=Math.max(...R.flatMap(x=>x.m.map(r=>r[1])));
 document.getElementById("rows").innerHTML=R.map(x=>
  `<tr class="grp"><td colspan="4"><span class="dot" style="background:${x.c}"></span>${x.g}</td></tr>`+
  x.m.map(([n,p,v,b])=>`<tr class="${b?"best":""}"><td>${n}</td><td><div class="bar" style="width:${(100*p/max).toFixed(1)}%"></div></td><td class="n">${p} %</td><td class="n">${v}</td></tr>`).join("")

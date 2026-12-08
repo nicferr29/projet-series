@@ -1,6 +1,6 @@
 # Présentation : prévoir les vélos à Rennes
 
-13 diapos, environ 12 minutes. Pour chaque diapo : le titre, le texte à mettre à l'écran (court), le graphique à insérer (dans ce dossier) et ce qu'il faut dire à l'oral.
+13 diapos, environ 12 minutes. Pour chaque diapo : le titre, le texte à mettre à l'écran (court), le graphique à insérer (dans le dossier `figures/` du projet) et ce qu'il faut dire à l'oral.
 
 **Fil rouge : on sait prévoir les vélos du lendemain à environ 10 % près (étapes 1 à 4), et les données expliquent l'usage du vélo (étape 5).**
 
@@ -28,7 +28,7 @@ Conseils de mise en forme :
 - + météo (température, pluie, vent) + calendrier (week-end, fériés, vacances, grèves)
 - Pannes retirées · découpage train / validation / test dans l'ordre du temps
 
-**Graphique :** `02_donnees.png`
+**Graphique :** `figures/etape1_donnees.png`
 
 **À dire :**
 - On commence le 10 novembre 2022, premier jour avec la météo.
@@ -57,7 +57,7 @@ Conseils de mise en forme :
 - Random forest et RNN : environ 2 fois moins d'erreur
 - LSTM, CNN, TCN : plus gros, moins bons
 
-**Graphique :** `04_erreurs_validation.png`
+**Graphique :** `figures/erreurs_validation.png`
 
 **À dire :**
 - Erreur moyenne en vélos par jour sur la période de validation, mêmes jours pour tous.
@@ -93,7 +93,7 @@ Conseils de mise en forme :
 - −43 % d'erreur par rapport au naïf
 - Le random forest rate la hausse de Place de Bretagne
 
-**Graphique :** `06_erreurs_test.png`
+**Graphique :** `figures/erreurs_test.png`
 
 **À dire :**
 - Le test, c'est une année que les modèles n'ont jamais vue.
@@ -108,7 +108,7 @@ Conseils de mise en forme :
 - Le RNN suit la semaine et le creux de Noël
 - Il sous-estime les jours exceptionnels (jusqu'à environ 5 800 vélos)
 
-**Graphique :** `07_prevision_test.png`
+**Graphique :** `figures/etape4_test.png`
 
 **À dire :**
 - Gris = réel, couleur = prévision faite la veille.
@@ -123,7 +123,7 @@ Conseils de mise en forme :
 - Le dimanche : deux fois moins de vélos qu'un jour moyen
 - Creux en janvier et en août, pic à la rentrée de septembre
 
-**Graphique :** `08_saisonnalite.png`
+**Graphique :** `figures/etape5_saisonnalite.png`
 
 **À dire :**
 - 100 = un jour normal pour ce compteur. On compare au niveau moyen de l'année autour, ce qui retire la tendance.
@@ -138,7 +138,7 @@ Conseils de mise en forme :
 - Vacances scolaires : −24 %
 - Grèves nationales : pas d'effet visible
 
-**Graphique :** `09_calendrier.png` (en option, `annexe_vacances.png` : Noël est la période la plus creuse, −46 %)
+**Graphique :** `figures/etape5_calendrier.png` (en option, `figures/etape5_vacances.png` : Noël est la période la plus creuse, −46 %)
 
 **À dire :**
 - Chaque type de jour est comparé à un jour de semaine normal du même mois, pour ne pas confondre l'effet des vacances avec celui de la saison.
@@ -153,7 +153,7 @@ Conseils de mise en forme :
 - 37 % du trafic dans les 4 heures de pointe
 - Le week-end, le pic se déplace vers 11 h
 
-**Graphique :** `10_heures.png` (en option, `annexe_heures_mois.png` : les pointes ne bougent pas avec le coucher du soleil)
+**Graphique :** `figures/etape5_heures.png` (en option, `figures/etape5_heures_mois.png` : les pointes ne bougent pas avec le coucher du soleil)
 
 **À dire :**
 - Ce sont les horaires de travail qui fixent les pointes, pas la lumière : en hiver, la pointe du soir se fait de nuit.
@@ -166,7 +166,7 @@ Conseils de mise en forme :
 **À l'écran :**
 - Pluie faible : −8 % · modérée : −17 % · forte : −27 %
 
-**Graphique :** `11_pluie.png`
+**Graphique :** `figures/etape5_pluie.png`
 
 **À dire :**
 - On compte la pluie de 7 h à 19 h, et on compare à un jour sec de même jour de la semaine et de même mois.
@@ -180,7 +180,7 @@ Conseils de mise en forme :
 - Place de Bretagne : +16 % en 2025-26 (environ 2 750 vélos par jour)
 - Rue d'Isly : stable, environ 1 000
 
-**Graphique :** `12_tendance.png`
+**Graphique :** `figures/etape5_tendance.png`
 
 **À dire :**
 - Le bond se fait en deux mois, en octobre-novembre 2025. Les données ne disent pas pourquoi : nouvel aménagement, report de trafic depuis une autre rue, ou compteur changé.

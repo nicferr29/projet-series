@@ -37,6 +37,7 @@ import pandas as pd
 DOSSIER = Path(__file__).resolve().parent.parent
 DOSSIER_DATA = DOSSIER / "data"
 DOSSIER_FIGURES = DOSSIER / "figures"
+DOSSIER_RESULTATS = DOSSIER / "resultats"   # erreurs des modèles (étapes 3 et 4)
 FICHIER_JOURNALIER = DOSSIER_DATA / "donnees_combinees_journalier.xlsx"
 FICHIER_HORAIRE = DOSSIER_DATA / "donnees_combinees_horaire.xlsx"
 

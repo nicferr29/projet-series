@@ -42,7 +42,7 @@ from keras.layers import (LSTM, Conv1D, Dense, Dropout, Flatten, Input,
 from keras.models import Sequential
 
 from etape1_preparation import VARIABLES_CALENDRIER, VARIABLES_METEO, preparer_donnees
-from etape2_reference import (PERIODE_EVALUATION, ajouter_lags, evaluer,
+from etape2_reference import (PERIODE_EVALUATION, ajouter_lags, enregistrer_erreurs, evaluer,
                               prevision_meme_jour_semaine_precedente,
                               prevision_random_forest)
 
@@ -236,8 +236,10 @@ def main():
     donnees["Chronos-3"] = prevision_chronos(donnees)
 
     print("\n--- ERREURS SUR LA PERIODE DE VALIDATION (mêmes jours pour tous) ---")
-    print(evaluer(donnees, [naif, "random forest", "RNN", "LSTM", "CNN", "TCN",
-                            "Chronos-3"]).to_string(index=False))
+    erreurs = evaluer(donnees, [naif, "random forest", "RNN", "LSTM", "CNN", "TCN",
+                                "Chronos-3"])
+    print(erreurs.to_string(index=False))
+    enregistrer_erreurs(erreurs, "erreurs_validation.csv")
 
 
 if __name__ == "__main__":
