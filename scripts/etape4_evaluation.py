@@ -25,7 +25,7 @@ On mesure :
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from etape1_preparation import DOSSIER, preparer_donnees
+from etape1_preparation import DOSSIER_FIGURES, preparer_donnees
 from etape2_reference import (ajouter_lags, evaluer,
                               prevision_meme_jour_semaine_precedente,
                               prevision_random_forest)
@@ -102,8 +102,9 @@ def main():
     print("Négatif = le modèle prévoit trop peu en moyenne.\n")
     print(biais(donnees, colonnes).to_string(index=False))
 
-    tracer_test(donnees, DOSSIER / "etape4_test.png")
-    print("\nGraphique : etape4_test.png")
+    DOSSIER_FIGURES.mkdir(exist_ok=True)
+    tracer_test(donnees, DOSSIER_FIGURES / "etape4_test.png")
+    print("\nGraphique : figures/etape4_test.png")
 
 
 if __name__ == "__main__":
