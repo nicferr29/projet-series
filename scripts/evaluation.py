@@ -1,29 +1,11 @@
-# -*- coding: utf-8 -*-
-"""
-ETAPE 4 : EVALUER, PUIS METTRE A JOUR LES GRAPHIQUES ET LE RAPPORT
-------------------------------------------------------------------
-Méthodologie du cours (p. 109), étape 4. Les modèles retenus sont
-réentraînés sur train + validation, puis mesurés UNE SEULE FOIS sur le test.
+"""Etape 4 : évaluation sur le test.
 
-Erreurs mesurées :
-- MAE et RMSE en vélos par jour, MAE en % du trafic moyen ;
-- biais = erreur moyenne avec son signe (prévision - réel). Négatif : le
-  modèle prévoit trop peu (par exemple s'il rate la hausse de Place de
-  Bretagne).
+Le naïf, le random forest, le RNN (réentraînés sur train + validation) et
+Chronos-3 sont mesurés une seule fois sur le test. Le script écrit ensuite
+resultats/erreurs_test.csv, les graphiques d'erreurs et les tableaux du rapport.
 
-Le script enchaîne ensuite, sans aucun chiffre recopié à la main :
-1. resultats/erreurs_test.csv ;
-2. figures/etape4_test.png, figures/erreurs_validation.png et
-   figures/erreurs_test.png (ce dernier couple lit aussi
-   resultats/erreurs_validation.csv, écrit par modeles.py) ;
-3. les tableaux de rapport_projet.html (bloc /* DONNEES ... */).
-
-Lancement :
-    python scripts/evaluation.py          test complet (après modeles.py), puis
-                                          graphiques et rapport
-    python scripts/evaluation.py rapport  graphiques d'erreurs et rapport
-                                          seulement, à partir de resultats/,
-                                          sans relancer les modèles
+    python scripts/evaluation.py           test complet (après modeles.py)
+    python scripts/evaluation.py rapport   graphiques + rapport seulement, à partir de resultats/
 """
 
 import json
@@ -41,11 +23,12 @@ from preparation import DOSSIER, DOSSIER_FIGURES, DOSSIER_RESULTATS, preparer_do
 PERIODE_TEST = "test"
 RAPPORT = DOSSIER / "rapport_projet.html"
 MODELE_RETENU = "RNN"
+# (motif dans le nom du compteur, nom court, couleur matplotlib, couleur du rapport)
 COMPTEURS = [("Bretagne", "Place de Bretagne", "#257de0", "var(--pb)"),
              ("Isly", "Rue d'Isly", "#f47230", "var(--ri)")]
 TEXTE, TEXTE_SECONDAIRE, GRILLE = "#191919", "#666666", "#d9d9d9"
 
-# Ce qui ne sort pas des calculs : la description de chaque modèle (rapport).
+# colonnes "ce qu'il voit" et "paramètres" du tableau du rapport
 DESCRIPTION = {
     "Naïf": ("les vélos d'il y a 7 jours", "0"),
     "Random forest": ("lags, moyennes, météo, calendrier", "300 arbres"),
@@ -57,11 +40,8 @@ DESCRIPTION = {
 }
 
 
-# ------------------------------- TEST -------------------------------
-
 def biais(donnees, colonnes):
-    """Erreur moyenne (prévision - réel), avec son signe, sur les jours de
-    test où toutes les prévisions existent."""
+    # erreur moyenne avec son signe (négatif = prévoit trop peu)
     test = donnees[donnees["periode"] == PERIODE_TEST].dropna(subset=["passages"] + colonnes)
     lignes = []
     for nom, g in test.groupby("compteur_nom"):
@@ -81,8 +61,6 @@ def habiller(ax):
 
 
 def tracer_test(donnees, fichier):
-    """Réel et prévision du RNN sur l'année de test, un graphique par
-    compteur. Les trous sont les jours sans comptage fiable."""
     test = donnees[donnees["periode"] == PERIODE_TEST]
     groupes = list(test.groupby("compteur_nom"))
     fig, axes = plt.subplots(len(groupes), 1, figsize=(12, 3.3 * len(groupes)), sharex=True)
@@ -103,8 +81,6 @@ def tracer_test(donnees, fichier):
     plt.close(fig)
 
 
-# ------------------------- GRAPHIQUES D'ERREURS -------------------------
-
 def lire(nom_fichier):
     return pd.read_csv(DOSSIER_RESULTATS / nom_fichier, sep=";", encoding="utf-8-sig")
 
@@ -114,8 +90,6 @@ def du_compteur(tableau, cle):
 
 
 def tracer_erreurs(tableau, titre, fichier):
-    """Un panneau par compteur (échelles différentes : ~2 700 et ~1 000
-    vélos par jour), une barre MAE par modèle, la valeur au bout."""
     n = len(du_compteur(tableau, "Bretagne"))
     fig, axes = plt.subplots(1, 2, figsize=(12, 0.55 * n + 1.8))
     for ax, (cle, nom, couleur, _) in zip(axes, COMPTEURS):
@@ -138,21 +112,17 @@ def tracer_erreurs(tableau, titre, fichier):
     plt.close(fig)
 
 
-# ----------------------------- RAPPORT -----------------------------
-
 def entier(x):
-    """Nombre arrondi, ou None (affiché « – ») si la valeur manque."""
     return None if pd.isna(x) else int(round(x))
 
 
 def signe(x):
-    """+14, −186 (vrai signe moins, comme dans le reste du rapport)."""
     x = int(round(x))
     return f"+{x}" if x > 0 else (f"−{-x}" if x < 0 else "0")
 
 
 def maj_rapport(val, test):
-    """Réécrit le bloc /* DONNEES ... */ /* FIN DONNEES */ de rapport_projet.html."""
+    # réécrit le bloc /* DONNEES */ ... /* FIN DONNEES */ du rapport
     js = lambda v: json.dumps(v, ensure_ascii=False)
     pb, ri = du_compteur(val, "Bretagne"), du_compteur(val, "Isly")
     lignes_v = []
@@ -186,6 +156,7 @@ def maj_rapport(val, test):
     RAPPORT.write_text(motif.sub(lambda _: bloc, texte, count=1), encoding="utf-8")
     print("Mis à jour : rapport_projet.html")
 
+    # chiffres cités dans le texte du rapport, à relire à la main
     print("\nA vérifier dans le texte du rapport (test, modèle retenu) :")
     for cle, nom, _, _ in COMPTEURS:
         t = du_compteur(test, cle)
@@ -195,12 +166,24 @@ def maj_rapport(val, test):
               f"({100 * (r['MAE'] / naif['MAE'] - 1):+.0f} % par rapport au naïf)")
 
 
-# ------------------------------- MAIN -------------------------------
+def mettre_a_jour():
+    if not (DOSSIER_RESULTATS / "erreurs_validation.csv").exists():
+        print("\nresultats/erreurs_validation.csv absent : lancer d'abord scripts/modeles.py")
+        return
+    DOSSIER_FIGURES.mkdir(exist_ok=True)
+    val, test = lire("erreurs_validation.csv"), lire("erreurs_test.csv")
+    tracer_erreurs(val, "Validation (juillet 2024 à juin 2025) : erreur de chaque modèle",
+                   DOSSIER_FIGURES / "erreurs_validation.png")
+    tracer_erreurs(test, "Test (juillet 2025 à juillet 2026) : erreur des modèles retenus",
+                   DOSSIER_FIGURES / "erreurs_test.png")
+    print("Graphiques : figures/erreurs_validation.png, figures/erreurs_test.png")
+    maj_rapport(val, test)
+
 
 def main():
     donnees, stats_passages = preparer_donnees()
 
-    # Entraînement final : la validation rejoint le train.
+    # entraînement final sur train + validation
     donnees["periode"] = donnees["periode"].replace({"validation": "train"})
     for periode, (debut, fin) in donnees.groupby("periode")["date"].agg(["min", "max"]).iterrows():
         print(f"{periode} : du {debut.date()} au {fin.date()}")
@@ -232,20 +215,8 @@ def main():
     mettre_a_jour()
 
 
-def mettre_a_jour():
-    """Graphiques d'erreurs et tableaux du rapport, lus dans resultats/."""
-    if not (DOSSIER_RESULTATS / "erreurs_validation.csv").exists():
-        print("\nresultats/erreurs_validation.csv absent : lancer d'abord scripts/modeles.py")
-        return
-    DOSSIER_FIGURES.mkdir(exist_ok=True)
-    val, test = lire("erreurs_validation.csv"), lire("erreurs_test.csv")
-    tracer_erreurs(val, "Validation (juillet 2024 à juin 2025) : erreur de chaque modèle",
-                   DOSSIER_FIGURES / "erreurs_validation.png")
-    tracer_erreurs(test, "Test (juillet 2025 à juillet 2026) : erreur des modèles retenus",
-                   DOSSIER_FIGURES / "erreurs_test.png")
-    print("Graphiques : figures/erreurs_validation.png, figures/erreurs_test.png")
-    maj_rapport(val, test)
-
-
 if __name__ == "__main__":
-    mettre_a_jour() if sys.argv[1:] == ["rapport"] else main()
+    if sys.argv[1:] == ["rapport"]:
+        mettre_a_jour()
+    else:
+        main()
