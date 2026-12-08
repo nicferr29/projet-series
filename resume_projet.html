@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vélos Rennes : résumé</title>
+<meta name="claude:search" content="Résumé d'une page d'un projet de prévision du nombre de vélos par jour à deux compteurs de Rennes. Tableau des erreurs des modèles (naïf, random forest, RNN, Chronos-3) et cinq graphiques sur la saisonnalité, la tendance, les heures, les heures selon le mois et la pluie. Style poster scientifique, bandeau bleu foncé et panneaux blancs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : un résumé de projet étudiant, sobre et dense
+   IDEA un poster scientifique A4 : bandeau titre, chiffres clés, figures en petits multiples
+   PICTURE le tableau des erreurs sur le test en barres HTML, puis les 4 figures de l'étape 5
+   COLOUR bandeau bleu oxford, panneaux blancs, magenta pour le modèle retenu ; bleu/orange = les deux compteurs
+   TYPE Red Hat Display 700 + Red Hat Text
+   LAYOUT bandeau + chiffres ; erreurs à gauche, méthode à droite ; grille 2x2 de figures ; conclusion en bas. Une colonne sous 600px */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#ffffff,#0f1a3a);--ink:light-dark(#0b1f4b,#e8ecf6);--soft:light-dark(#4a5878,#a9b3cc);--line:light-dark(#d5dbe8,#24315a);--band:#0b1f4b;--hot:#e0115f;--pb:#257de0;--ri:#f47230}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(28px,4.2vw,44px);text-wrap:balance;max-width:24ch}
+h2{font-size:20px;margin-bottom:10px}
+p{margin:0 0 8px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}
+.top{background:var(--band);color:#fff}
+.top .lead{color:#c9d3ea;max-width:70ch;margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-top:24px}
+.kpi{border-top:2px solid rgba(255,255,255,.35);padding-top:8px}
+.kpi b{display:block;font:700 clamp(26px,3vw,34px)/1.1 "Red Hat Display",sans-serif;white-space:nowrap}
+.kpi.hot b{color:#ff5a93}
+.kpi span{font-size:14px;color:#c9d3ea}
+.grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px}
+.note{font-size:14px;color:var(--soft)}
+.res{width:100%;border-collapse:collapse;font-size:15px}
+.res th{text-align:left;font-weight:600;color:var(--soft);font-size:13px;padding:4px 6px;border-bottom:1px solid var(--line)}
+.res td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.res td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.res tr.best td{font-weight:600}
+.bar{height:10px;border-radius:0 4px 4px 0;background:var(--soft);opacity:.45}
+.best .bar{background:var(--hot);opacity:1}
+.res .grp td{font-weight:600;padding-top:14px;border-bottom:0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+ol{margin:0;padding-left:20px}
+ol li{margin-bottom:6px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:6px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+figure h3{font:700 17px/1.25 "Red Hat Display",sans-serif;margin:0 0 4px}
+figure p{font-size:15px;color:var(--soft)}
+figure.wide{grid-column:1/-1}
+figure img{display:block;width:100%;height:auto;background:#fff;border-radius:4px;margin-top:8px}
+.concl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.concl .panel:first-child{border-left:4px solid var(--hot)}
+footer{font-size:13px;color:var(--soft)}
+@media(max-width:820px){.grid,.concl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.figs{grid-template-columns:minmax(0,1fr)}.res{font-size:13px}.res td,.res th{padding:6px 4px}.panel{padding:14px}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+ <div class="wrap">
+  <h1>Prévoir les vélos à Rennes : le RNN se trompe de 10 % environ, Place de Bretagne est l'axe à renforcer</h1>
+  <p class="lead">Nombre de vélos par jour à deux compteurs, Place de Bretagne et Rue d'Isly, de novembre 2022 à juillet 2026, avec la météo et le calendrier. Méthodologie du cours en 5 étapes (p. 109) : préparer, poser une référence, modéliser, évaluer, conclure.</p>
+  <div class="kpis">
+   <div class="kpi hot"><b>12 % · 8 %</b><span>erreur du RNN sur le test (Place de Bretagne · Rue d'Isly)</span></div>
+   <div class="kpi"><b>−43 %</b><span>d'erreur par rapport à la prévision naïve</span></div>
+   <div class="kpi"><b>+16 %</b><span>vélos à Place de Bretagne en 2025-26 ; Rue d'Isly stable</span></div>
+   <div class="kpi"><b>−27 %</b><span>de vélos un jour de forte pluie</span></div>
+  </div>
+ </div>
+</header>
+
+<section class="band">
+ <div class="wrap grid">
+  <div class="panel">
+   <h2>Erreur sur l'année de test (juillet 2025 à juillet 2026)</h2>
+   <p class="note">MAE en % du trafic moyen : l'erreur moyenne d'une prévision à 1 jour. Mêmes jours pour tous les modèles. Les modèles sont entraînés sur les données jusqu'à juin 2025 et n'ont jamais vu le test.</p>
+   <div class="scroll">
+   <table class="res">
+    <thead><tr><th>Modèle</th><th style="width:40%"></th><th style="text-align:right">MAE</th><th style="text-align:right">vélos/j</th></tr></thead>
+    <tbody id="rows"></tbody>
+   </table>
+   </div>
+   <p class="note" style="margin-top:10px">Sur la validation, les autres réseaux font moins bien que le RNN à Place de Bretagne : LSTM 283, CNN 318, TCN 474 vélos/j d'erreur, contre 253 pour le RNN. Avec peu de données (environ 1 000 fenêtres d'entraînement), le plus petit réseau gagne.</p>
+  </div>
+  <div class="panel">
+   <h2>Ce qui a été fait</h2>
+   <ol>
+    <li><b>Préparer.</b> Une ligne par jour et par compteur. Les pannes (journées « complètes » à 0 vélo) et les journées incomplètes sont retirées. Découpage dans l'ordre du temps : train jusqu'en juin 2024, validation jusqu'en juin 2025, puis test. Normalisation calculée sur le train.</li>
+    <li><b>Référence.</b> Naïf : le même jour de la semaine précédente. Random forest sur les lags, avec la météo et le calendrier du jour. La pluie retenue est celle tombée de 7 h à 19 h, aux heures où l'on roule : les jours de pluie, l'erreur du RNN baisse de 14 à 18 % sur la validation.</li>
+    <li><b>Modéliser.</b> RNN, LSTM, CNN et TCN (Keras), avec des fenêtres de 14 jours plus la météo et le calendrier du lendemain. Chronos-3 en zero-shot, sur les vélos seuls.</li>
+    <li><b>Évaluer.</b> Les meilleurs modèles sont réentraînés sur train + validation, puis testés.</li>
+    <li><b>Conclure.</b> Saisonnalité, tendance, heures, pluie.</li>
+   </ol>
+   <p class="note" style="margin-top:10px">Le random forest prévoit 186 vélos/j de trop peu à Place de Bretagne : un arbre ne sait pas répondre au-delà des valeurs vues pendant l'entraînement, et le trafic a dépassé ce niveau en 2025.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Ce que disent les données</h2>
+  <div class="figs">
+   <figure><h3>Mardi et septembre sont les plus chargés</h3><p>Le dimanche, deux fois moins de vélos qu'un jour moyen. Creux en janvier et en août, pic à la rentrée.</p><img src="img/saisonnalite.png" alt="Indice par jour de la semaine et par mois pour les deux compteurs"></figure>
+   <figure><h3>Place de Bretagne a bondi à l'automne 2025</h3><p>Stable autour de 2 400 vélos/j, puis environ 2 750 en deux mois. Rue d'Isly reste vers 1 000. La cause n'est pas dans les données.</p><img src="img/tendance.png" alt="Moyenne des 365 derniers jours pour les deux compteurs"></figure>
+   <figure><h3>Pointes à 8 h et 18 h en semaine</h3><p>385 vélos à 8 h à Place de Bretagne, avec 37 % du trafic aux heures de pointe : un axe domicile-travail. Rue d'Isly est plus étalée sur la journée.</p><img src="img/heures.png" alt="Vélos par heure, jours ouvrés et week-ends"></figure>
+   <figure><h3>Plus il pleut, moins on roule</h3><p>−8 %, −17 % et −27 % selon la pluie entre 7 h et 19 h, comparé à un jour sec de même jour de la semaine et de même mois.</p><img src="img/pluie.png" alt="Écart de fréquentation selon la pluie"></figure>
+   <figure class="wide"><h3>Les pointes restent à 8 h et 18 h toute l'année, même de nuit en hiver</h3><p>Ce sont les horaires de travail qui les fixent, pas la lumière. Le soir s'allonge un peu en été (après 20 h : 11,5 % du trafic en hiver, 13 % en été à Place de Bretagne), en partie parce que la pointe de 8 h pâlit pendant les vacances. Ligne rose : coucher du soleil.</p><img src="img/heures_mois.png" alt="Part des vélos de la journée par heure et par mois, jours ouvrés, avec le coucher du soleil"></figure>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap concl">
+  <div class="panel">
+   <h2>Conclusion</h2>
+   <p><b>Modèle retenu : le RNN.</b> Il est le meilleur ou presque sur les deux compteurs et suit mieux la hausse que le random forest. Chronos-3 l'égale sans aucun entraînement, en ne voyant que les vélos.</p>
+   <p><b>Axe à renforcer : Place de Bretagne.</b> Elle a 2,7 fois plus de vélos, des pointes 3,4 fois plus fortes et elle est en hausse.</p>
+  </div>
+  <div class="panel">
+   <h2>Limites</h2>
+   <p>On mesure la demande, pas la saturation : la capacité des pistes est inconnue. Le bond de l'automne 2025 reste à expliquer (nouvel aménagement, report de trafic, compteur changé ?). Le RNN n'a été entraîné qu'avec une seule graine aléatoire. L'effet « forte pluie » repose sur 33 jours et inclut le vent et le froid qui vont avec.</p>
+  </div>
+ </div>
+</section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">Code : etape1_preparation.py à etape5_analyses.py (branche math). Sources : comptages vélo de Rennes, météo et calendrier par jour et par heure.</div></footer>
+
+<script>
+{
+const R=[
+ {g:"Place de Bretagne",c:"var(--pb)",m:[["Naïf (semaine précédente)",22,588],["Random forest",14,394],["RNN",12,335,1],["Chronos-3",12,331]]},
+ {g:"Rue d'Isly",c:"var(--ri)",m:[["Naïf (semaine précédente)",15,155],["Random forest",8,79],["RNN",8,85,1],["Chronos-3",9,90]]}
+];
+const max=22;
+document.getElementById("rows").innerHTML=R.map(x=>
+ `<tr class="grp"><td colspan="4"><span class="dot" style="background:${x.c}"></span>${x.g}</td></tr>`+
+ x.m.map(([n,p,v,b])=>`<tr class="${b?"best":""}"><td>${n}</td><td><div class="bar" style="width:${(100*p/max).toFixed(1)}%"></div></td><td class="n">${p} %</td><td class="n">${v}</td></tr>`).join("")
+).join("");
+}
+</script>
+</body>
+</html>
