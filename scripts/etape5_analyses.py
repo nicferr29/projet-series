@@ -30,10 +30,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from etape1_preparation import FICHIER_JOURNALIER, preparer_donnees
+from etape1_preparation import (DOSSIER_FIGURES, FICHIER_HORAIRE,
+                                FICHIER_JOURNALIER, preparer_donnees)
 
-DOSSIER = Path(__file__).resolve().parent
-FICHIER_HORAIRE = DOSSIER / "donnees_combinees_horaire.xlsx"
+DOSSIER = DOSSIER_FIGURES   # les graphiques de l'étape 5 vont dans figures/
 NOMS_JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 NOMS_MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
              "juil.", "août", "sept.", "oct.", "nov.", "déc."]
@@ -458,7 +458,7 @@ def main():
                   "Vacances scolaires (lun.-ven.) : écart selon la période",
                   DOSSIER / "etape5_vacances.png")
 
-    print("\nGraphiques : etape5_saisonnalite.png, etape5_tendance.png, "
+    print("\nGraphiques (dans figures/) : etape5_saisonnalite.png, etape5_tendance.png, "
           "etape5_heures.png, etape5_heures_mois.png, etape5_pluie.png, "
           "etape5_calendrier.png, etape5_vacances.png")
 
