@@ -58,7 +58,7 @@ METEO_JOURNALIERE = ["temperature_moy_c", "precipitation_totale_mm", "vent_moy_k
 
 # Pluie : seulement celle tombée de 7 h à 19 h, quand on roule (calculée
 # avec le fichier horaire). Une averse à 3 h du matin ne décourage personne.
-# Testé dans etape3_pluie_journee.py : erreur les jours de pluie -14 % (RNN).
+# Testé avec « python scripts/modeles.py pluie » : erreur les jours de pluie -14 % (RNN).
 HEURES_JOURNEE = range(7, 20)
 
 # Météo donnée aux modèles.
