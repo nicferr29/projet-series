@@ -15,7 +15,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-DOSSIER = Path(__file__).resolve().parent / "presentation"
+DOSSIER = Path(__file__).resolve().parent.parent / "presentation"
 COULEURS = {"Place de Bretagne": "#257de0", "Rue d'Isly": "#f47230"}
 TEXTE, TEXTE_SECONDAIRE, GRILLE = "#191919", "#666666", "#d9d9d9"
 

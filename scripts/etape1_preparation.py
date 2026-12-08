@@ -17,8 +17,8 @@ Les étapes suivantes l'importent :
     from etape1_preparation import preparer_donnees
     donnees, stats_passages = preparer_donnees()
 
-Lancé seul (python etape1_preparation.py), il affiche un résumé et enregistre
-donnees_preparees.xlsx et le graphique etape1_donnees.png.
+Lancé seul (python scripts/etape1_preparation.py), il affiche un résumé et
+enregistre data/donnees_preparees.xlsx et le graphique figures/etape1_donnees.png.
 
 Installation :
     pip install pandas numpy matplotlib openpyxl
@@ -32,9 +32,13 @@ import pandas as pd
 
 # ----------------------------- PARAMETRES -----------------------------
 
-DOSSIER = Path(__file__).resolve().parent
-FICHIER_JOURNALIER = DOSSIER / "donnees_combinees_journalier.xlsx"
-FICHIER_HORAIRE = DOSSIER / "donnees_combinees_horaire.xlsx"
+# Racine du projet : les scripts sont dans scripts/, les données dans data/
+# et les graphiques dans figures/.
+DOSSIER = Path(__file__).resolve().parent.parent
+DOSSIER_DATA = DOSSIER / "data"
+DOSSIER_FIGURES = DOSSIER / "figures"
+FICHIER_JOURNALIER = DOSSIER_DATA / "donnees_combinees_journalier.xlsx"
+FICHIER_HORAIRE = DOSSIER_DATA / "donnees_combinees_horaire.xlsx"
 
 # Découpage dans l'ordre du temps. La validation et le test couvrent chacun
 # une année complète : toutes les saisons, vacances et jours fériés y sont.
@@ -274,11 +278,12 @@ def main():
     donnees, stats_passages = preparer_donnees()
     afficher_resume(donnees, stats_passages)
 
-    donnees.to_excel(DOSSIER / "donnees_preparees.xlsx", index=False)
-    tracer(donnees, DOSSIER / "etape1_donnees.png")
-    print("\nFichiers générés dans :", DOSSIER)
-    print("- donnees_preparees.xlsx (une ligne par jour et par compteur)")
-    print("- etape1_donnees.png (contrôle visuel)")
+    DOSSIER_FIGURES.mkdir(exist_ok=True)
+    donnees.to_excel(DOSSIER_DATA / "donnees_preparees.xlsx", index=False)
+    tracer(donnees, DOSSIER_FIGURES / "etape1_donnees.png")
+    print("\nFichiers générés :")
+    print("- data/donnees_preparees.xlsx (une ligne par jour et par compteur)")
+    print("- figures/etape1_donnees.png (contrôle visuel)")
 
 
 if __name__ == "__main__":
