@@ -1,60 +1,35 @@
-# -*- coding: utf-8 -*-
+"""Etape 5 : ce que les données disent de l'usage du vélo.
+
+Saisonnalité, tendance, heures, pluie et calendrier. Pour comparer les deux
+compteurs (~2 700 et ~1 000 vélos/jour) on utilise un indice : vélos du jour
+/ moyenne des 365 jours autour x 100 (100 = jour moyen, la tendance est retirée).
+
+    python scripts/analyses.py
 """
-ETAPE 5 : CONCLURE
-------------------
-Méthodologie du cours (p. 109), étape 5. Au-delà de la prévision, ce que
-les données disent de l'usage du vélo aux deux compteurs :
-
-1. Y a-t-il de la saisonnalité ? (semaine, année)
-2. Un compteur augmente-t-il pendant que l'autre stagne ?
-3. A quelles heures passe-t-on le plus ?
-4. Roule-t-on moins quand il pleut ?
-4 bis. Week-ends, vacances, jours fériés, grèves : quel effet ?
-5. Synthèse : quel axe faudrait-il agrandir en priorité ?
-
-Pour comparer les deux compteurs, qui n'ont pas le même niveau (environ 2 700
-vélos par jour à Place de Bretagne, 1 000 à Rue d'Isly), on utilise souvent
-un INDICE : le nombre de vélos du jour divisé par la moyenne des 365 jours
-qui l'entourent, fois 100. L'indice 100 est le niveau moyen de l'année ; 80
-veut dire 20 % de moins que d'habitude. Diviser par cette moyenne glissante
-retire aussi la tendance : la hausse de Place de Bretagne ne fausse pas la
-comparaison entre les mois.
-
-Seuls les jours de comptage fiable de l'étape 1 sont utilisés (à partir du
-10 novembre 2022, pannes retirées).
-"""
-
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from etape1_preparation import (DOSSIER_FIGURES, FICHIER_HORAIRE,
-                                FICHIER_JOURNALIER, preparer_donnees)
+from preparation import (DOSSIER_FIGURES, FICHIER_HORAIRE, FICHIER_JOURNALIER,
+                         preparer_donnees)
 
-DOSSIER = DOSSIER_FIGURES   # les graphiques de l'étape 5 vont dans figures/
 NOMS_JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 NOMS_MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
              "juil.", "août", "sept.", "oct.", "nov.", "déc."]
 
-# Les 12 derniers mois complets : le niveau actuel, pour les heures.
+# dernière année complète, pour le profil horaire
 DEBUT_DERNIERE_ANNEE = pd.Timestamp("2025-07-01")
 FIN_DERNIERE_ANNEE = pd.Timestamp("2026-06-30")
 
-# Pluie : celle tombée de 7 h à 19 h (quand on roule), calculée à l'étape 1.
 CLASSES_PLUIE = [-0.01, 0.2, 2, 8, np.inf]
 NOMS_PLUIE = ["sec (< 0,2 mm)", "faible (0,2 à 2 mm)", "modérée (2 à 8 mm)", "forte (> 8 mm)"]
 
-# Couleurs : une par compteur (toujours la même), textes en gris.
 COULEURS = ["#257de0", "#f47230"]
 TEXTE, TEXTE_SECONDAIRE, GRILLE = "#191919", "#666666", "#d9d9d9"
 
 
-# ----------------------------- OUTILS -----------------------------
-
 def habiller(ax, titre):
-    """Style commun : titre à gauche, grille horizontale discrète."""
     ax.set_title(titre, loc="left", color=TEXTE, fontsize=11)
     ax.grid(axis="y", color=GRILLE, lw=0.6)
     ax.set_axisbelow(True)
@@ -71,20 +46,14 @@ def enregistrer(fig, titre, fichier):
 
 
 def ajouter_indice(donnees):
-    """Indice = vélos du jour / moyenne des 365 jours autour x 100.
-    min_periods=250 : il faut au moins 250 jours comptés dans l'année
-    autour, sinon pas d'indice (début et fin de la série)."""
+    # pas d'indice s'il y a moins de 250 jours comptés dans l'année autour
     tendance = donnees.groupby("compteur_id")["passages"].transform(
         lambda s: s.rolling(365, center=True, min_periods=250).mean())
     donnees["indice"] = 100 * donnees["passages"] / tendance
     return donnees
 
 
-# ----------------------------- 1. SAISONNALITE -----------------------------
-
 def profil(donnees, colonne, noms):
-    """Indice moyen par jour de la semaine (ou par mois), compteur par
-    compteur. Une colonne par compteur, une ligne par jour (ou mois)."""
     tableau = donnees.pivot_table(index=colonne, columns="compteur_nom",
                                   values="indice", aggfunc="mean")
     tableau.index = [noms[i] for i in (tableau.index if colonne == "jour_semaine"
@@ -112,13 +81,9 @@ def tracer_saisonnalite(semaine, annee, fichier):
     enregistrer(fig, "Saisonnalité : vélos par rapport au niveau moyen de l'année", fichier)
 
 
-# ----------------------------- 2. TENDANCE -----------------------------
-
 def tendance_annuelle(donnees):
-    """Vélos par jour, année par année (de juillet à juin : on a 3 années
-    complètes). Chaque mois pèse pareil : moyenne des 12 moyennes
-    mensuelles, pour qu'un mois avec beaucoup de jours en panne ne fausse
-    pas l'année."""
+    # années de juillet à juin ; moyenne des 12 moyennes mensuelles pour
+    # qu'un mois avec des pannes ne fausse pas l'année
     d = donnees.dropna(subset=["passages"]).copy()
     debut = np.where(d["date"].dt.month >= 7, d["date"].dt.year, d["date"].dt.year - 1)
     d["annee"] = [f"{a}-{str(a + 1)[2:]}" for a in debut]
@@ -130,8 +95,6 @@ def tendance_annuelle(donnees):
 
 
 def tracer_tendance(donnees, fichier):
-    """Moyenne des 365 derniers jours : la saisonnalité disparaît, il ne
-    reste que la tendance."""
     fig, ax = plt.subplots(figsize=(12, 4.2))
     for couleur, (nom, g) in zip(COULEURS, donnees.groupby("compteur_nom")):
         moyenne_annuelle = g.set_index("date")["passages"].rolling(365, min_periods=250).mean()
@@ -146,10 +109,7 @@ def tracer_tendance(donnees, fichier):
     enregistrer(fig, "Tendance : niveau moyen sur un an glissant", fichier)
 
 
-# ----------------------------- 3. HEURES -----------------------------
-
 def charger_horaire(donnees):
-    """Le fichier horaire, limité aux jours de comptage fiable (étape 1)."""
     h = pd.read_excel(FICHIER_HORAIRE, usecols=["date", "heure", "compteur_id",
                                                 "passages", "precipitation_mm"])
     h["date"] = pd.to_datetime(h["date"]).dt.normalize()
@@ -158,8 +118,6 @@ def charger_horaire(donnees):
 
 
 def profil_horaire(horaire, donnees):
-    """Vélos moyens par heure, sur la dernière année complète, séparément
-    pour les jours ouvrés et pour les week-ends et jours fériés."""
     jours_ok = donnees.dropna(subset=["passages"])
     jours_ok = jours_ok[jours_ok["date"].between(DEBUT_DERNIERE_ANNEE, FIN_DERNIERE_ANNEE)]
     h = horaire.drop(columns="passages").merge(
@@ -188,8 +146,7 @@ def tracer_heures(profils, fichier):
 
 
 def coucher_soleil(jour, latitude=48.11, longitude=-1.68):
-    """Heure locale (heures décimales) du coucher du soleil à Rennes.
-    Formules astronomiques simplifiées (précision de quelques minutes)."""
+    # heure locale du coucher du soleil à Rennes (formule approchée, à quelques minutes près)
     n = jour.dayofyear
     declinaison = np.radians(23.44 * np.sin(2 * np.pi * (284 + n) / 365))
     b = 2 * np.pi * (n - 81) / 364
@@ -205,10 +162,8 @@ def coucher_soleil(jour, latitude=48.11, longitude=-1.68):
 
 
 def profil_heures_par_mois(horaire, donnees):
-    """Part des vélos de la journée passant à chaque heure, mois par mois,
-    sur les jours ouvrés de toute la période. On regarde la PART (et non
-    le nombre) pour comparer la forme de la journée entre l'été et
-    l'hiver, qui n'ont pas le même nombre de vélos."""
+    # part (%) des vélos de la journée à chaque heure, jours ouvrés, mois par mois
+    # -> on compare la forme de la journée été / hiver, pas le volume
     jours_ok = donnees.dropna(subset=["passages"])
     jours_ok = jours_ok[(jours_ok["jour_semaine"] < 5) & (jours_ok["jour_ferie"] == 0)]
     h = horaire.merge(jours_ok[["date", "compteur_id", "compteur_nom", "mois"]],
@@ -230,7 +185,7 @@ def tracer_heures_par_mois(parts, fichier):
     for ax, nom in zip(axes, compteurs):
         tableau = parts.loc[nom]
         image = ax.imshow(tableau.to_numpy(), aspect="auto", cmap=bleus, vmin=0, vmax=vmax)
-        # La case « 18 » couvre 18 h-19 h : une heure t tombe à x = t - 0.5.
+        # la case 18 couvre 18h-19h, donc l'heure t est en x = t - 0.5
         ax.plot([c - 0.5 for c in couchers], range(12), color="#e0115f", lw=1.5,
                 marker="o", ms=4, label="coucher du soleil (15 du mois)")
         ax.set_xticks(range(0, 24, 2), [f"{h} h" for h in range(0, 24, 2)])
@@ -250,17 +205,9 @@ def tracer_heures_par_mois(parts, fichier):
     plt.close(fig)
 
 
-# ----------------------------- 4. PLUIE -----------------------------
-
 def effet_pluie(donnees):
-    """Ecart de fréquentation selon la pluie, par rapport à un jour sec
-    comparable.
-
-    On ne compare pas directement jours de pluie et jours secs : il pleut
-    plus en hiver, et en hiver on roule déjà moins. On compare chaque jour
-    à l'indice moyen des jours du même compteur, même jour de semaine et
-    même mois (le « jour attendu »). Les jours fériés sont retirés."""
-    # pluie_7h_19h_mm vient de l'étape 1 (fichier horaire).
+    # il pleut plus en hiver, où l'on roule déjà moins : on compare chaque jour
+    # aux jours du même compteur, même jour de semaine et même mois (fériés exclus)
     d = donnees.dropna(subset=["indice", "pluie_7h_19h_mm"])
     d = d[d["jour_ferie"] == 0]
 
@@ -269,7 +216,6 @@ def effet_pluie(donnees):
     d["pluie"] = pd.cut(d["pluie_7h_19h_mm"], CLASSES_PLUIE, labels=NOMS_PLUIE)
 
     tableau = d.groupby(["compteur_nom", "pluie"], observed=True)["rapport"].agg(["mean", "size"])
-    # Ecart par rapport aux jours secs, en %.
     sec = tableau.xs(NOMS_PLUIE[0], level="pluie")["mean"]
     tableau["écart vs jour sec (%)"] = 100 * (tableau["mean"] / sec.reindex(
         tableau.index.get_level_values("compteur_nom")).to_numpy() - 1)
@@ -297,11 +243,8 @@ def tracer_pluie(tableau, fichier):
     enregistrer(fig, "Pluie (de 7 h à 19 h) : vélos en moins par rapport à un jour sec", fichier)
 
 
-# ----------------------- 4 bis. CALENDRIER -----------------------
-
 def reparer_accents(texte):
-    """Les noms du fichier ont des accents abîmés (« No√´l ») : l'UTF-8 a
-    été relu comme du Mac Roman. On refait le chemin inverse."""
+    # accents abîmés dans le fichier ("No√´l") : UTF-8 relu en Mac Roman
     try:
         return texte.encode("mac_roman").decode("utf-8")
     except (UnicodeError, AttributeError):
@@ -309,7 +252,6 @@ def reparer_accents(texte):
 
 
 def noms_vacances():
-    """Nom des vacances scolaires (zone B) de chaque date."""
     df = pd.read_excel(FICHIER_JOURNALIER, usecols=["date", "nom_vacances"])
     df["date"] = pd.to_datetime(df["date"]).dt.normalize()
     noms = df.dropna().drop_duplicates("date").set_index("date")["nom_vacances"]
@@ -317,13 +259,8 @@ def noms_vacances():
 
 
 def effets_calendrier(donnees):
-    """Ecart de chaque type de jour par rapport à un jour ouvré « normal »
-    (lundi-vendredi, hors vacances, férié et grève) du même compteur et du
-    même mois. Comparer dans le même mois évite de confondre l'effet des
-    vacances d'été avec celui de la saison.
-
-    Limite : en août, il n'y a aucun jour ouvré normal (tout est en
-    vacances) : les jours d'août n'ont pas de référence et sont écartés."""
+    # écart à un jour ouvré normal (hors vacances, férié, grève) du même mois,
+    # pour ne pas confondre vacances et saison. Août n'a aucun jour normal : écarté.
     d = donnees.dropna(subset=["indice"]).copy()
     ouvre = d["jour_semaine"] < 5
     ferie = d["jour_ferie"] == 1
@@ -360,8 +297,6 @@ def effets_calendrier(donnees):
 
 
 def tracer_barres(tableau, ordre, titre, fichier):
-    """Barres horizontales groupées : une ligne par catégorie, une barre par
-    compteur, valeur écrite au bout de la barre."""
     ecarts = tableau["écart (%)"].unstack("compteur_nom").reindex(ordre)
     fig, ax = plt.subplots(figsize=(10, 0.75 * len(ordre) + 1.4))
     hauteur = 0.36
@@ -370,7 +305,6 @@ def tracer_barres(tableau, ordre, titre, fichier):
         position = y + (k - 0.5) * (hauteur + 0.04)
         ax.barh(position, ecarts[nom], height=hauteur, color=couleur, label=nom)
         for py, valeur in zip(position, ecarts[nom]):
-            # Valeur au bout de la barre, du côté où elle pousse.
             ax.text(valeur + (1 if valeur >= 0 else -1), py, f"{valeur:+.0f} %",
                     ha="left" if valeur >= 0 else "right", va="center",
                     color=TEXTE, fontsize=9)
@@ -388,8 +322,6 @@ def tracer_barres(tableau, ordre, titre, fichier):
     enregistrer(fig, titre, fichier)
 
 
-# ----------------------------- MAIN -----------------------------
-
 def main():
     donnees, _ = preparer_donnees()
     donnees = ajouter_indice(donnees)
@@ -401,7 +333,7 @@ def main():
     print(semaine.round(0).to_string())
     print("\n--- 1. SAISONNALITE : CYCLE DE L'ANNEE (indice, 100 = moyenne) ---")
     print(annee.round(0).to_string())
-    tracer_saisonnalite(semaine, annee, DOSSIER / "etape5_saisonnalite.png")
+    tracer_saisonnalite(semaine, annee, DOSSIER_FIGURES / "etape5_saisonnalite.png")
 
     # 2. Tendance
     annuel, evolution = tendance_annuelle(donnees)
@@ -409,7 +341,7 @@ def main():
     print(annuel.round(0).to_string())
     print("\nEvolution d'une année sur l'autre (%) :")
     print(evolution.round(1).to_string())
-    tracer_tendance(donnees, DOSSIER / "etape5_tendance.png")
+    tracer_tendance(donnees, DOSSIER_FIGURES / "etape5_tendance.png")
 
     # 3. Heures
     horaire = charger_horaire(donnees)
@@ -423,7 +355,7 @@ def main():
                   f"({serie.max():.0f} vélos), "
                   f"{100 * serie.loc[[7, 8, 17, 18]].sum() / serie.sum():.0f} % des "
                   f"vélos de la journée entre 7-9 h et 17-19 h")
-    tracer_heures(profils, DOSSIER / "etape5_heures.png")
+    tracer_heures(profils, DOSSIER_FIGURES / "etape5_heures.png")
 
     parts = profil_heures_par_mois(horaire, donnees)
     soir = parts.loc[:, 20:23].sum(axis=1).unstack("compteur_nom")
@@ -434,13 +366,13 @@ def main():
           ", ".join(f"{NOMS_MOIS[m - 1]} {int(c)} h {int(c % 1 * 60):02d}"
                     for m in range(1, 13)
                     for c in [coucher_soleil(pd.Timestamp(2025, m, 15))]))
-    tracer_heures_par_mois(parts, DOSSIER / "etape5_heures_mois.png")
+    tracer_heures_par_mois(parts, DOSSIER_FIGURES / "etape5_heures_mois.png")
 
     # 4. Pluie
     pluie = effet_pluie(donnees)
     print("\n--- 4. PLUIE (de 7 h à 19 h), à jour de semaine et mois égaux ---")
     print(pluie.round(1).to_string())
-    tracer_pluie(pluie, DOSSIER / "etape5_pluie.png")
+    tracer_pluie(pluie, DOSSIER_FIGURES / "etape5_pluie.png")
 
     # 4 bis. Calendrier
     effets, par_vacances = effets_calendrier(donnees)
@@ -450,13 +382,13 @@ def main():
     print(par_vacances.round(1).to_string())
     tracer_barres(effets, list(effets.index.get_level_values(0).unique()),
                   "Calendrier : vélos en plus ou en moins par rapport à un jour ouvré normal",
-                  DOSSIER / "etape5_calendrier.png")
+                  DOSSIER_FIGURES / "etape5_calendrier.png")
     ordre_vacances = ["de la Toussaint", "de Noël", "d'hiver", "de printemps", "d'été"]
     ordre_vacances = [v for v in ordre_vacances
                       if v in par_vacances.index.get_level_values(0)]
     tracer_barres(par_vacances, ordre_vacances,
                   "Vacances scolaires (lun.-ven.) : écart selon la période",
-                  DOSSIER / "etape5_vacances.png")
+                  DOSSIER_FIGURES / "etape5_vacances.png")
 
     print("\nGraphiques (dans figures/) : etape5_saisonnalite.png, etape5_tendance.png, "
           "etape5_heures.png, etape5_heures_mois.png, etape5_pluie.png, "

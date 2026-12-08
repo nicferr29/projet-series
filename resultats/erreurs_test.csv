@@ -1,0 +1,9 @@
+﻿compteur;modèle;jours évalués;MAE;RMSE;MAE en %;biais
+Eco-Display Place de Bretagne;Naïf;355;588.0;822.0;22;14.0
+Eco-Display Place de Bretagne;Random forest;355;394.0;600.0;14;-186.0
+Eco-Display Place de Bretagne;RNN;355;335.0;;12;-101.0
+Eco-Display Place de Bretagne;Chronos-3;355;331.0;480.0;12;13.0
+Rennes Rue d'Isly V1;Naïf;237;155.0;217.0;15;18.0
+Rennes Rue d'Isly V1;Random forest;237;79.0;107.0;8;5.0
+Rennes Rue d'Isly V1;RNN;237;85.0;;8;1.0
+Rennes Rue d'Isly V1;Chronos-3;237;90.0;121.0;9;17.0

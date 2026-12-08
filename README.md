@@ -6,22 +6,16 @@ Prévision à un jour du nombre de vélos à deux compteurs de Rennes (Place de 
 
 ```
 projet-series/
-├── data/            données brutes et préparées
-│   ├── donnees_combinees_journalier.xlsx
-│   ├── donnees_combinees_horaire.xlsx
-│   └── donnees_preparees.xlsx      (créé par l'étape 1)
-├── scripts/         code, une étape par script
-│   ├── etape1_preparation.py       préparer, découper, normaliser
-│   ├── etape2_reference.py         naïf et random forest
-│   ├── etape3_modeles.py           RNN, LSTM, CNN, TCN, Chronos-3
-│   ├── etape3_pluie_journee.py     test : pluie de 7 h à 19 h
-│   ├── etape4_evaluation.py        évaluation sur le test
-│   ├── etape5_analyses.py          saisonnalité, calendrier, heures, pluie
-│   └── graphiques_presentation.py  graphiques d'erreurs pour les diapos
-├── figures/         graphiques créés par les scripts
-├── presentation/    plan de la soutenance et graphiques des diapos
-│   └── illustrations/  visuels décoratifs (pas des données exactes)
-└── rapports/        rapport complet et résumé (HTML)
+├── data/                  données brutes et préparées (Excel)
+├── scripts/
+│   ├── preparation.py     étape 1 : nettoyer, découper, normaliser
+│   ├── modeles.py         étapes 2-3 : naïf, random forest, RNN, LSTM, CNN, TCN, Chronos-3
+│   ├── evaluation.py      étape 4 : test, graphiques d'erreurs, mise à jour du rapport
+│   └── analyses.py        étape 5 : saisonnalité, calendrier, heures, pluie, tendance
+├── resultats/             erreurs des modèles (MAE, RMSE, biais), écrites par les scripts
+├── figures/               tous les graphiques, créés par les scripts
+├── rapport_projet.html    rapport complet
+└── Presentation Serie Temp v2.pptx
 ```
 
 ## Lancer le projet
@@ -29,13 +23,16 @@ projet-series/
 Depuis le dossier `projet-series` :
 
 ```bash
-pip install pandas numpy matplotlib openpyxl scikit-learn keras keras-tcn chronos-forecasting
-python scripts/etape1_preparation.py
-python scripts/etape2_reference.py
-python scripts/etape3_modeles.py
-python scripts/etape4_evaluation.py
-python scripts/etape5_analyses.py
+pip install pandas numpy matplotlib openpyxl scikit-learn tensorflow keras keras-tcn chronos-forecasting
+python scripts/preparation.py
+python scripts/modeles.py
+python scripts/evaluation.py
+python scripts/analyses.py
 ```
+
+`python scripts/modeles.py pluie` relance le test qui a fait retenir la pluie de 7 h à 19 h plutôt que celle de la journée entière.
+
+Aucun chiffre n'est recopié à la main : `modeles.py` et `evaluation.py` écrivent leurs erreurs dans `resultats/`, puis `evaluation.py` trace les graphiques d'erreurs et met à jour les tableaux du rapport. Seules les phrases du rapport qui citent des chiffres sont à relire : `evaluation.py` affiche les chiffres clés à la fin.
 
 ## Résultat principal
 
